@@ -1,0 +1,44 @@
+# 模型注册表：路由、上游信息、限流全部由这里驱动，新增/更换模型改这里并重启。
+# 密钥不放这里，通过 api_key_env 指向对应环境变量。
+#
+# 当前上游为中转站（sundayrouter），分组内可用 DeepSeek 模型：
+#   deepseek-v4-pro / deepseek-v4-pro-0813 / deepseek-v4.1-flash
+#
+# adapter 决定网关与“上游”使用哪种协议：
+#   openai    -> POST {base_url}/v1/responses
+#   anthropic -> POST {base_url}/v1/messages
+# 客户端入口（/v1/responses 或 /v1/messages）与 adapter 解耦，网关负责双向翻译。
+models:
+  # DeepSeek V4 Pro 走 OpenAI Responses 协议
+  deepseek-v4-pro:
+    adapter: openai
+    upstream_model: deepseek-v4-pro
+    base_url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    api_key_env: OPENAI_API_KEY
+    rate_limit: { qps: 10, burst: 20 }
+
+  # DeepSeek V4 Flash 走 Anthropic Messages 协议
+  # 注意：中转站两个协议共用同一个 token，这里用 OPENAI_API_KEY，
+  # 避免 shell 里导出的 ANTHROPIC_API_KEY（可能是官方 key）覆盖 .env 导致 401。
+  deepseek-v4.1-flash:
+    adapter: anthropic
+    upstream_model: deepseek-v4.1-flash
+    base_url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    api_key_env: OPENAI_API_KEY
+    rate_limit: { qps: 10, burst: 20 }
+
+  # 兼容别名：沿用 OpenAI 的模型名，实际路由到 deepseek-v4-pro（OpenAI 协议）
+  gpt-4o:
+    adapter: openai
+    upstream_model: deepseek-v4-pro
+    base_url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    api_key_env: OPENAI_API_KEY
+    rate_limit: { qps: 10, burst: 20 }
+
+  # 兼容别名：沿用 Anthropic 的模型名，实际路由到 deepseek-v4.1-flash（Anthropic 协议）
+  claude-sonnet-4:
+    adapter: anthropic
+    upstream_model: deepseek-v4.1-flash
+    base_url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    api_key_env: OPENAI_API_KEY
+    rate_limit: { qps: 10, burst: 20 }
